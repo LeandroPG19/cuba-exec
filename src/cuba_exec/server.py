@@ -1,8 +1,3 @@
-"""FastMCP tool definitions for Cuba-Exec.
-
-5 tools: run, start, status, signal, input.
-Zero configuration. Sensible defaults.
-"""
 
 import os
 
@@ -10,7 +5,6 @@ from fastmcp import FastMCP
 
 from cuba_exec.process_manager import ProcessManager
 
-# ── Configuration from env vars ──────────────────────────
 
 _max_procs = int(os.environ.get("CUBA_EXEC_MAX_PROCS", "20"))
 _buffer_size = int(os.environ.get("CUBA_EXEC_BUFFER_SIZE", "65536"))

@@ -1,12 +1,3 @@
-"""Head+Tail ring buffer for bounded output capture.
-
-Information-theoretic design (Shannon 1948): command output has
-high entropy at the extremes (preamble + results/errors) and
-low entropy in the middle (progress bars, repetitive logs).
-
-Head captures first 25%, Tail captures last 75% via ring buffer.
-Memory: O(C) fixed. Write: O(1) amortized. (Cormen et al., CLRS 4th ed.)
-"""
 
 
 class OutputBuffer:
@@ -30,9 +21,8 @@ class OutputBuffer:
         if capacity < 256:
             capacity = 256
         self._capacity = capacity
-        self._head_limit = capacity // 4  # 25% head
+        self._head_limit = capacity // 4
         self._head = bytearray()
-        # Ring buffer for tail (75% of capacity)
         tail_capacity = capacity - self._head_limit
         self._tail = bytearray(tail_capacity)
         self._tail_start = 0
@@ -59,7 +49,7 @@ class OutputBuffer:
             return
         self._total_bytes += len(data)
 
-        # Phase 1: Fill head
+
         if len(self._head) < self._head_limit:
             remaining = self._head_limit - len(self._head)
             self._head.extend(data[:remaining])
@@ -67,7 +57,7 @@ class OutputBuffer:
             if not data:
                 return
 
-        # Phase 2: Write to ring buffer (tail)
+
         tail_cap = len(self._tail)
         if not tail_cap:
             return
@@ -83,7 +73,7 @@ class OutputBuffer:
             if self._tail_len + chunk_size <= tail_cap:
                 self._tail_len += chunk_size
             else:
-                # Ring buffer wrapped — advance start
+
                 overflow = (self._tail_len + chunk_size) - tail_cap
                 self._tail_start = (self._tail_start + overflow) % tail_cap
                 self._tail_len = tail_cap
@@ -99,12 +89,12 @@ class OutputBuffer:
         if self._tail_len == 0:
             return head_text
 
-        # Reconstruct tail from ring buffer
+
         tail_cap = len(self._tail)
         if self._tail_len < tail_cap:
             tail_bytes = bytes(self._tail[: self._tail_len])
         else:
-            # Ring wrapped: read from start to end
+
             part1 = bytes(
                 self._tail[self._tail_start : self._tail_start + (tail_cap - self._tail_start)]
             )

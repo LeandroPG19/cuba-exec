@@ -1,4 +1,4 @@
-"""Entry point for Cuba-Exec MCP server."""
+
 
 from cuba_exec.server import mcp
 

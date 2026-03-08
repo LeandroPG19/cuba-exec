@@ -1,12 +1,3 @@
-"""Process lifecycle FSM + concurrency control.
-
-4-state machine: RUNNING → {COMPLETED, TIMED_OUT}
-POSIX process groups via setsid for tree-wide signal delivery.
-Concurrency limited by asyncio.Semaphore (Dijkstra, 1965).
-Auto-cleanup via TTL (time.monotonic, clock-immune).
-
-Source: IEEE Std 1003.1-2024, Stevens & Rago (2013).
-"""
 
 import asyncio
 import os
@@ -94,7 +85,7 @@ class ProcessManager:
     async def _cleanup_loop(self) -> None:
         """Periodic cleanup of stale background processes."""
         while True:
-            await asyncio.sleep(300)  # Check every 5 minutes
+            await asyncio.sleep(300)
             now = time.monotonic()
             stale_pids: list[int] = []
             for pid, mp in self._processes.items():
@@ -191,7 +182,7 @@ class ProcessManager:
         Returns:
             TOON-formatted response with PID.
         """
-        acquired = self._semaphore._value > 0  # noqa: SLF001
+        acquired = self._semaphore._value > 0
         if not acquired and len(self._processes) >= self._max_processes:
             return (
                 f"[error:LIMIT]\n"
@@ -227,7 +218,7 @@ class ProcessManager:
         mp = ManagedProcess(process=proc, buffer=buf)
         self._processes[pid] = mp
 
-        # Start background reader
+
         asyncio.create_task(self._read_output(pid))
 
         return (
@@ -252,14 +243,14 @@ class ProcessManager:
         mp.touch()
         output = mp.buffer.get_output()
 
-        # Tail truncation for status checks
+
         if tail_bytes > 0 and len(output) > tail_bytes:
             output = f"[... showing last {tail_bytes} bytes ...]\n" + output[
                 -tail_bytes:
             ]
 
         if mp.state == ProcessState.RUNNING:
-            # Check if process has exited
+
             if mp.process.returncode is not None:
                 mp.state = ProcessState.COMPLETED
                 mp.exit_code = mp.process.returncode
@@ -325,7 +316,7 @@ class ProcessManager:
         except PermissionError:
             return f"[error:EACCES]\nPermission denied sending {sig_upper} to PID {pid}."
 
-        # Graceful shutdown: wait, then SIGKILL if still alive
+
         if sig_num == signal.SIGTERM:
             await self._graceful_shutdown(pid, mp)
 
@@ -369,7 +360,7 @@ class ProcessManager:
             f"Input sent to process stdin."
         )
 
-    # ── Private helpers ──────────────────────────────────────
+
 
     async def _read_output(self, pid: int) -> None:
         """Background task to read stdout+stderr into buffer."""
@@ -399,7 +390,7 @@ class ProcessManager:
         except Exception:
             pass
 
-        # Wait for process to finish
+
         await mp.process.wait()
         mp.exit_code = mp.process.returncode
         if mp.state == ProcessState.RUNNING:
@@ -414,7 +405,7 @@ class ProcessManager:
                 timeout=self._shutdown_timeout,
             )
         except asyncio.TimeoutError:
-            # Process survived SIGTERM — escalate to SIGKILL
+
             try:
                 pgid = os.getpgid(pid)
                 os.killpg(pgid, signal.SIGKILL)
