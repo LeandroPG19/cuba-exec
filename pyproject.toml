@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cuba-exec"
+version = "1.0.0"
+description = "Advanced shell command execution MCP server — process lifecycle, bounded output, POSIX signals."
+readme = "README.md"
+license = "CC-BY-NC-4.0"
+requires-python = ">=3.11"
+authors = [
+    { name = "Leandro Pérez G.", email = "leandropatodo@gmail.com" },
+]
+keywords = ["mcp", "shell", "process", "ai", "agent"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Shells",
+]
+dependencies = [
+    "fastmcp>=2.0.0",
+]
+
+[project.scripts]
+cuba-exec = "cuba_exec.__main__:main"
