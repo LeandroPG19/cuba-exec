@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from cuba_exec.output_buffer import OutputBuffer
+from cuba_exec.security import SecurityPolicy
 
 
 class ProcessState(StrEnum):
@@ -32,6 +33,7 @@ class ManagedProcess:
 
     process: asyncio.subprocess.Process
     buffer: OutputBuffer
+    command: str = ""
     state: ProcessState = ProcessState.RUNNING
     start_time: float = field(default_factory=time.monotonic)
     last_access: float = field(default_factory=time.monotonic)
@@ -68,6 +70,7 @@ class ProcessManager:
         buffer_size: int = 65536,
         ttl_seconds: int = 3600,
         shutdown_timeout: int = 5,
+        security: SecurityPolicy | None = None,
     ) -> None:
         self._max_processes = max_processes
         self._buffer_size = buffer_size
@@ -76,6 +79,7 @@ class ProcessManager:
         self._semaphore = asyncio.Semaphore(max_processes)
         self._processes: dict[int, ManagedProcess] = {}
         self._cleanup_task: asyncio.Task[None] | None = None
+        self._security = security or SecurityPolicy()
 
     def _ensure_cleanup_loop(self) -> None:
         """Start the TTL cleanup loop if not already running."""
@@ -117,6 +121,13 @@ class ProcessManager:
         Returns:
             TOON-formatted response string.
         """
+        check = self._security.validate(command, cwd)
+        if not check.allowed:
+            self._security.audit(
+                command=command, allowed=False, blocked_reason=check.reason,
+            )
+            return f"[error:BLOCKED]\n{check.reason}"
+
         process_env = self._build_env(env)
         shell_cmd = shell or "/bin/sh"
         buf = OutputBuffer(capacity=max_output)
@@ -156,6 +167,10 @@ class ProcessManager:
         exit_code = proc.returncode if proc.returncode is not None else -1
         error_field = self._error_field(exit_code, timed_out)
 
+        self._security.audit(
+            command=command, exit_code=exit_code, duration_ms=duration_ms,
+        )
+
         return self._format_response(
             exit_code=exit_code,
             duration_ms=duration_ms,
@@ -182,6 +197,13 @@ class ProcessManager:
         Returns:
             TOON-formatted response with PID.
         """
+        check = self._security.validate(command, cwd)
+        if not check.allowed:
+            self._security.audit(
+                command=command, allowed=False, blocked_reason=check.reason,
+            )
+            return f"[error:BLOCKED]\n{check.reason}"
+
         acquired = self._semaphore._value > 0
         if not acquired and len(self._processes) >= self._max_processes:
             return (
@@ -215,7 +237,7 @@ class ProcessManager:
 
         pid = proc.pid
         assert pid is not None
-        mp = ManagedProcess(process=proc, buffer=buf)
+        mp = ManagedProcess(process=proc, buffer=buf, command=command)
         self._processes[pid] = mp
 
 
@@ -354,6 +376,8 @@ class ProcessManager:
             mp.touch()
         except (BrokenPipeError, ConnectionResetError):
             return f"[error:BROKEN_PIPE]\nProcess {pid} stdin is closed."
+
+        self._security.audit(command=f"stdin>{pid}", pid=pid)
 
         return (
             f"[pid:{pid} sent:{len(stdin)} bytes]\n"
@@ -500,3 +524,20 @@ class ProcessManager:
             header = f"[exit:{exit_code} time:{duration_ms}ms trunc:{trunc_str}]"
 
         return f"{header}\n{output}" if output.strip() else header
+
+    def list_processes(self) -> str:
+        """List all managed background processes."""
+        if not self._processes:
+            return "[processes:0]\nNo background processes."
+
+        lines = [f"[processes:{len(self._processes)}]"]
+        for pid, mp in self._processes.items():
+            preview = mp.command[:60] if mp.command else "?"
+            lines.append(
+                f"  pid:{pid} state:{mp.state} "
+                f"exit:{mp.exit_code if mp.exit_code is not None else '-'} "
+                f"time:{mp.duration_ms}ms "
+                f"bytes:{mp.buffer.total_bytes} "
+                f"cmd:{preview}"
+            )
+        return "\n".join(lines)

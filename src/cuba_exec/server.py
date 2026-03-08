@@ -4,12 +4,14 @@ import os
 from fastmcp import FastMCP
 
 from cuba_exec.process_manager import ProcessManager
-
+from cuba_exec.security import SecurityPolicy
 
 _max_procs = int(os.environ.get("CUBA_EXEC_MAX_PROCS", "20"))
 _buffer_size = int(os.environ.get("CUBA_EXEC_BUFFER_SIZE", "65536"))
 _ttl = int(os.environ.get("CUBA_EXEC_TTL", "3600"))
 _shutdown_timeout = int(os.environ.get("CUBA_EXEC_SHUTDOWN_TIMEOUT", "5"))
+
+_security = SecurityPolicy.from_env()
 
 mcp = FastMCP("Cuba-Exec")
 pm = ProcessManager(
@@ -17,6 +19,7 @@ pm = ProcessManager(
     buffer_size=_buffer_size,
     ttl_seconds=_ttl,
     shutdown_timeout=_shutdown_timeout,
+    security=_security,
 )
 
 
@@ -92,3 +95,13 @@ async def send_input(pid: int, stdin: str) -> str:
     The text is encoded as UTF-8 and written to the process stdin pipe.
     """
     return await pm.send_input(pid=pid, stdin=stdin)
+
+
+@mcp.tool
+async def list_processes() -> str:
+    """List all managed background processes with state and metadata.
+
+    Returns PID, state, exit code, duration, bytes captured, and command preview
+    for every background process currently tracked by the server.
+    """
+    return pm.list_processes()
