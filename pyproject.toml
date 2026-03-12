@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cuba-exec"
-version = "1.0.0"
+version = "2.0.0"
 description = "Advanced shell command execution MCP server — process lifecycle, bounded output, POSIX signals."
 readme = "README.md"
 license = "CC-BY-NC-4.0"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 authors = [
     { name = "Leandro Pérez G.", email = "leandropatodo@gmail.com" },
 ]

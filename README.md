@@ -31,13 +31,13 @@ Existing command execution MCPs are thin wrappers over `subprocess.run`. Cuba-Ex
 
 ### 1. Prerequisites
 
-- **Python 3.11+**
+- **Python 3.14+**
 - **Linux/macOS** (POSIX required for process groups)
 
 ### 2. Install
 
 ```bash
-git clone https://github.com/lENADRO1910/cuba-exec.git
+git clone https://github.com/LeandroPG19/cuba-exec.git
 cd cuba-exec
 uv venv && uv pip install -e .
 ```
@@ -297,11 +297,12 @@ Everything else is Python stdlib: `asyncio`, `os`, `signal`, `time`, `json`, `re
 
 | Project | Purpose |
 |---------|---------|
-| [Cuba-Memorys](https://github.com/lENADRO1910/cuba-memorys) | Persistent memory — knowledge graph, Hebbian learning |
-| [Cuba-Thinking](https://github.com/lENADRO1910/cuba-thinking) | Sequential reasoning — cognitive engine, NLI, MCTS |
+| [Cuba-Memorys](https://github.com/LeandroPG19/cuba-memorys) | Persistent memory — knowledge graph, Hebbian learning |
+| [Cuba-Thinking](https://github.com/LeandroPG19/cuba-thinking) | Sequential reasoning — cognitive engine, NLI, MCTS |
+| [Cuba-Search](https://github.com/LeandroPG19/cuba-search) | Web search — research, scraping, validation, documentation lookup |
 | **Cuba-Exec** | Shell execution — process lifecycle, security, bounded output, POSIX signals |
 
-Together: **memory + reasoning + execution** — the three pillars of capable AI agents.
+Together: **memory + reasoning + search + execution** — the four pillars of capable AI agents.
 
 ---
 
@@ -330,5 +331,5 @@ Together: **memory + reasoning + execution** — the three pillars of capable AI
 
 **Leandro Pérez G.**
 
-- GitHub: [@lENADRO1910](https://github.com/lENADRO1910)
+- GitHub: [@LeandroPG19](https://github.com/LeandroPG19)
 - Email: [leandropatodo@gmail.com](mailto:leandropatodo@gmail.com)

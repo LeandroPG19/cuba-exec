@@ -45,7 +45,7 @@ class SecurityPolicy:
     audit_enabled: bool = False
 
     @classmethod
-    def from_env(cls) -> "SecurityPolicy":
+    def from_env(cls) -> SecurityPolicy:
         """Build policy from environment variables."""
         raw_allow = os.environ.get("CUBA_EXEC_ALLOWED_COMMANDS", "")
         raw_block = os.environ.get("CUBA_EXEC_BLOCKED_COMMANDS", "")
