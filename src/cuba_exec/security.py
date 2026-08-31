@@ -7,7 +7,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-_SHELL_OPERATORS = re.compile(r"\s*(?:;|&&|\|\||\|)\s*")
+_SHELL_OPERATORS = re.compile(r"\s*(?:;|&&|\|\||\||\n|&)\s*")
+
+# Shell constructs we cannot reliably attribute to a single command name for
+# policy; reject them outright rather than let them spawn an un-checked sub-shell.
+_SHELL_EXPANSION_OR_REDIRECT = re.compile(r"\$\(|`|\$[A-Za-z_{]|>|<|&&|\||\bexport |\bunset ")  # noqa: E501
 
 _DEFAULT_BLOCKLIST = frozenset({
     "rm", "dd", "mkfs", "shutdown", "reboot",
@@ -74,6 +78,18 @@ class SecurityPolicy:
 
         Parses shell operators and validates each sub-command.
         """
+        # Reject shell constructs the operator-splitter cannot attribute to a
+        # single command name (command substitution, backticks, $-expansion,
+        # redirections, && / | inside a token): these spawn un-checked sub-shells
+        # that bypass the blocklist/allowlist (CWE-184). See issue #1.
+        if _SHELL_EXPANSION_OR_REDIRECT.search(command):
+            return PolicyResult(
+                allowed=False,
+                reason="Command contains shell substitution/redirection/chaining "
+                       "that cannot be safely attributed to a single command; denied "
+                       "for security (submit argv-only commands).",
+            )
+
         sub_commands = _SHELL_OPERATORS.split(command.strip())
 
         for sub in sub_commands:
